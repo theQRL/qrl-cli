@@ -292,7 +292,7 @@ describe('functions/grpc endpoint precedence', () => {
   const CONFIG_ENV = ['XDG_CONFIG_HOME', 'HOME', 'APPDATA', 'LOCALAPPDATA']
   const NETWORK_ENV = ['QRL_NETWORK', 'QRL_GRPC_ENDPOINT']
   const MAINNET_ENDPOINT = 'mainnet-3.automated.theqrl.org:19009'
-  const TESTNET_ENDPOINT = 'testnet-3.automated.theqrl.org:19009'
+  const TESTNET_ENDPOINT = 'testnet-3.automated.theqrl.org:29009'
   const GIVEN = 'given.example.org:19009'
   // No network flag on the command line: this is what lets the config and environment be read.
   const NO_FLAGS = ['node', 'qrl-cli', 'status']

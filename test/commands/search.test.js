@@ -119,7 +119,7 @@ describeOnline('search #5', () => {
       'search',
       aliceTxHash,
       '-g',
-      'testnet-3.automated.theqrl.org:19009',
+      'testnet-3.automated.theqrl.org:29009',
     ]
     const process = spawn('./bin/run', args, processFlags)
     process.on('exit', code => {
