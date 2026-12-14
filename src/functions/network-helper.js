@@ -3,7 +3,7 @@ const Conf = require('conf')
 const config = new Conf({ projectName: 'qrl-cli' })
 
 const MAINNET_ENDPOINT = 'mainnet-3.automated.theqrl.org:19009'
-const TESTNET_ENDPOINT = 'testnet-3.automated.theqrl.org:19009'
+const TESTNET_ENDPOINT = 'testnet-3.automated.theqrl.org:29009'
 
 function getNetworkSetup(flags) {
   let grpcEndpoint = MAINNET_ENDPOINT

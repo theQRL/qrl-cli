@@ -159,7 +159,8 @@ describe('balance #5', () => {
   })
 })
 
-describe('balance #6', () => {
+// The CLI checks conflicting units only after receiving a balance.
+describeOnline('balance #6', () => {
   let exitCode
   before((done) => {
     const args = [

@@ -181,7 +181,7 @@ class DumpTransactions extends Command {
       network = `Custom GRPC endpoint: [${flags.grpc}]`
     }
     if (flags.testnet) {
-      grpcEndpoint = 'testnet-3.automated.theqrl.org:19009'
+      grpcEndpoint = 'testnet-3.automated.theqrl.org:29009'
       network = 'Testnet'
     }
     if (flags.mainnet) {

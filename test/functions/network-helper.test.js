@@ -100,7 +100,7 @@ describe('functions/network-helper', () => {
       const [host] = MAINNET_ENDPOINT.split(':')
       assert.ok(!['127.0.0.1', 'localhost', '::1'].includes(host), 'default endpoint is remote')
       assert.strictEqual(MAINNET_ENDPOINT, 'mainnet-3.automated.theqrl.org:19009')
-      assert.strictEqual(TESTNET_ENDPOINT, 'testnet-3.automated.theqrl.org:19009')
+      assert.strictEqual(TESTNET_ENDPOINT, 'testnet-3.automated.theqrl.org:29009')
     })
   })
 

@@ -11,6 +11,8 @@ const path = require('path')
 
 const setup = require('../test_setup')
 
+const describeOnline = process.env.QRL_TEST_OFFLINE === 'true' ? describe.skip : describe
+
 const badHashShort = 'fc23dfce42391794f9d86fe0e2babfa815bd1846161784fd5f78fdd774f'
 const badHashInvalid = 'fc23dfce42391794f9d86fe0e2babfa815bd1846161784fd5f78fdd774fc0a_gg'
 const sha256Hash = 'ead9e1846686f29c315b235099529e1d31340699ccbcd0c010e50032d14bb3d6'
@@ -206,7 +208,7 @@ describe('notarize #8', () => {
 // pass 
 // //////////////////////////
 
-describe('notarize #9 bobs plaintext wallet hexString', () => {
+describeOnline('notarize #9 bobs plaintext wallet hexString', () => {
   let exitCode
   before(done => {
     const args = [
@@ -227,7 +229,7 @@ describe('notarize #9 bobs plaintext wallet hexString', () => {
   })
 })
 
-describe('notarize #10 Bobs plaintext wallet file with messageData', () => {
+describeOnline('notarize #10 Bobs plaintext wallet file with messageData', () => {
   let exitCode
   before(done => {
     const args = [
@@ -249,7 +251,7 @@ describe('notarize #10 Bobs plaintext wallet file with messageData', () => {
   })
 })
 
-describe('notarize #11 Bobs Plain text wallet', () => {
+describeOnline('notarize #11 Bobs Plain text wallet', () => {
   let exitCode
   before(done => {
     const args = [
@@ -271,7 +273,7 @@ describe('notarize #11 Bobs Plain text wallet', () => {
   })
     })
 
-describe('notarize #12 - Alice\'s encrypted wallet', () => {
+describeOnline('notarize #12 - Alice\'s encrypted wallet', () => {
   let exitCode
   before(done => {
     const args = [

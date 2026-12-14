@@ -74,7 +74,7 @@ describe('search #2', () => {
 
 
 // search command address lookup mainnet without flag
-describe('search #3', () => {
+describeOnline('search #3', () => {
   let exitCode
   before(done => {
     const args = [
@@ -93,7 +93,7 @@ describe('search #3', () => {
 })
 
 // search command tx lookup mainnet
-describe('search #4', () => {
+describeOnline('search #4', () => {
   let exitCode
   before(done => {
     const args = [
@@ -119,7 +119,7 @@ describeOnline('search #5', () => {
       'search',
       aliceTxHash,
       '-g',
-      'testnet-3.automated.theqrl.org:19009',
+      'testnet-3.automated.theqrl.org:29009',
     ]
     const process = spawn('./bin/run', args, processFlags)
     process.on('exit', code => {
@@ -134,7 +134,7 @@ describeOnline('search #5', () => {
 
 
 // search command with txHash that does not exist
-describe('search #6', () => {
+describeOnline('search #6', () => {
   let exitCode
   before(done => {
     const args = [
@@ -153,7 +153,7 @@ describe('search #6', () => {
 })
 
 // search command with block that does not exist
-describe('search #7', () => {
+describeOnline('search #7', () => {
   let exitCode
   before(done => {
     const args = [
@@ -173,7 +173,7 @@ describe('search #7', () => {
 
 
 // search command address lookup with json flag
-describe('search #8', () => {
+describeOnline('search #8', () => {
   let exitCode
   before(done => {
     const args = [
@@ -214,7 +214,7 @@ describeOnline('search #9', () => {
 })
 
 // search command address lookup with bad address
-describe('search #10', () => {
+describeOnline('search #10', () => {
   let exitCode
   before(done => {
     const args = [
@@ -234,7 +234,7 @@ describe('search #10', () => {
 })
 
 // search command address lookup with bad address
-describe('search #11', () => {
+describeOnline('search #11', () => {
   let exitCode
   before(done => {
     const args = [
@@ -449,6 +449,76 @@ describe('search: reading a node reply', () => {
     assert.strictEqual(searchConnectAttempts, 3)
     assert.ok(/retry connection attempt: 0/.test(out), out)
     assert.ok(/retry connection attempt: 1/.test(out), out)
+  })
+
+  const address = Buffer.from(ADDRESS_NO_Q, 'hex')
+  const header = {
+    block_number: '15',
+    hash_header: Buffer.alloc(32, 0xab),
+    hash_header_prev: Buffer.alloc(32, 0xcd),
+    merkle_root: Buffer.alloc(32, 0xef),
+  }
+  const results = [
+    {
+      kind: 'transaction',
+      query: A_TX_HASH,
+      response: {
+        found: true,
+        transaction: {
+          header,
+          addr_from: address,
+          tx: {
+            master_addr: Buffer.alloc(0),
+            transaction_hash: Buffer.from(A_TX_HASH, 'hex'),
+            public_key: Buffer.alloc(32, 1),
+            signature: Buffer.alloc(64, 2),
+          },
+        },
+      },
+      field: 'transaction_hash',
+      read: result => result.transaction.tx.transaction_hash,
+      value: A_TX_HASH,
+    },
+    {
+      kind: 'block',
+      query: '15',
+      response: {found: true, block_extended: {header, extended_transactions: []}},
+      field: 'hash_header',
+      read: result => result.block_extended.header.hash_header,
+      value: header.hash_header.toString('hex'),
+    },
+    {
+      kind: 'address',
+      query: `Q${ADDRESS_NO_Q}`,
+      response: {
+        state: {
+          address,
+          foundation_multi_sig_spend_txn_hash: Buffer.alloc(0),
+          foundation_multi_sig_vote_txn_hash: Buffer.alloc(0),
+        },
+      },
+      field: 'address',
+      read: result => result.state.address,
+      value: `Q${ADDRESS_NO_Q}`,
+    },
+  ]
+
+  results.forEach(({kind, query, response, field, read, value}) => {
+    it(`prints the formatted ${kind} returned by mainnet`, async () => {
+      searchNode.response = response
+      const {code, out} = await runSearchOffline([query, '-m'])
+      assert.strictEqual(code, 0, out)
+      assert.ok(out.includes('Mainnet'), out)
+      assert.ok(out.includes(`${field}: '${value}'`), out)
+    })
+
+    it(`prints a parseable ${kind} result with -j`, async () => {
+      searchNode.response = response
+      const {code, out} = await runSearchOffline([query, '-j', '-g', DEAD_NODE])
+      assert.strictEqual(code, 0, out)
+      const result = JSON.parse(out.split('\n').find(line => line.startsWith('{')))
+      assert.strictEqual(read(result), value)
+    })
   })
 
   it('asks for a block by its height', async () => {

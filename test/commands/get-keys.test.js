@@ -7,6 +7,7 @@ const assert = require('assert')
 const {spawn} = require('child_process')
 const fs = require('fs')
 const path = require('path')
+const os = require('os')
 
 const setup = require('../test_setup')
 
@@ -148,7 +149,7 @@ describe('get-keys #5', () => {
 })
 
 // get keys from address given testnet
-describe('get-keys #6', () => {
+describeOnline('get-keys #6', () => {
   let exitCode
   before(done => {
     const args = [
@@ -168,7 +169,7 @@ describe('get-keys #6', () => {
 })
 
 // get keys from address given mainnet
-describe('get-keys #7', () => {
+describeOnline('get-keys #7', () => {
   let exitCode
   before(done => {
     const args = [
@@ -190,7 +191,7 @@ describe('get-keys #7', () => {
 })
 
 // get keys from address given and print json
-describe('get-keys #8', () => {
+describeOnline('get-keys #8', () => {
   let exitCode
   before(done => {
     const args = [
@@ -212,7 +213,7 @@ describe('get-keys #8', () => {
   })
 })
 // get keys from address given and print to file
-describe('get-keys #9', () => {
+describeOnline('get-keys #9', () => {
   let exitCode
   before(done => {
     const args = [
@@ -235,7 +236,7 @@ describe('get-keys #9', () => {
 })
 
 // get keys from address given and print to console without item passed
-describe('get-keys #10', () => {
+describeOnline('get-keys #10', () => {
   let exitCode
   before(done => {
     const args = [
@@ -257,7 +258,7 @@ describe('get-keys #10', () => {
 })
 
 // get keys from address given and print to console without page passed
-describe('get-keys #11', () => {
+describeOnline('get-keys #11', () => {
   let exitCode
   before(done => {
     const args = [
@@ -279,7 +280,7 @@ describe('get-keys #11', () => {
 })
 
 // get keys from address given and print to console  No keys found
-describe('get-keys #12', () => {
+describeOnline('get-keys #12', () => {
   let exitCode
   before(done => {
     const args = [
@@ -299,7 +300,7 @@ describe('get-keys #12', () => {
 })
 
 // get keys from address given and print to console  No keys found
-describe('get-keys #13', () => {
+describeOnline('get-keys #13', () => {
   let exitCode
   before(done => {
     const args = [
@@ -319,7 +320,7 @@ describe('get-keys #13', () => {
 })
 
 // get keys from address given and print to console  Not a lattice transaction
-describe('get-keys #14', () => {
+describeOnline('get-keys #14', () => {
   let exitCode
   before(done => {
     const args = [
@@ -382,7 +383,7 @@ describeOnline('get-keys #16', () => {
 })
 
 // get keys from address given and print to file
-describe('get-keys #17', () => {
+describeOnline('get-keys #17', () => {
   let exitCode
   before(done => {
     const args = [
@@ -405,7 +406,7 @@ describe('get-keys #17', () => {
 })
 
 // get keys from address given and print to file
-describe('get-keys #18', () => {
+describeOnline('get-keys #18', () => {
   let exitCode
   before(done => {
     const args = [
@@ -569,6 +570,9 @@ class GetKeysFakeQrlNode {
   // eslint-disable-next-line class-methods-use-this
   async api(name, request) {
     gkCalls.push({name, request})
+    if (name === 'GetLatticePKsByAddress') {
+      return {lattice_pks_detail: gkNode.keys}
+    }
     if (name === 'GetTransaction') {
       return gkNode.transaction
     }
@@ -605,7 +609,11 @@ async function runGetKeysOffline(argv) {
     chunks.push(chunk.toString())
     return true
   }
-  process.stdout.write = capture
+  const stdout = []
+  process.stdout.write = chunk => {
+    stdout.push(chunk.toString())
+    return capture(chunk)
+  }
   process.stderr.write = capture
   let code = 0
   try {
@@ -616,7 +624,7 @@ async function runGetKeysOffline(argv) {
     process.stdout.write = realStdout
     process.stderr.write = realStderr
   }
-  return {code, out: chunks.join('').replace(GK_ANSI, '')}
+  return {code, stdout: stdout.join(''), out: chunks.join('').replace(GK_ANSI, '')}
 }
 
 const gkBytes = (hex) => Buffer.from(hex, 'hex')
@@ -669,6 +677,79 @@ describe('get-keys: reading a node reply', () => {
     assert.ok(/retry connection attempt: 0/.test(out), out)
   })
 
+  const entry = {...LATTICE_OBJECT.transaction.tx.latticePK, tx_hash: gkBytes(SOME_TX_HASH)}
+
+  const expected = [
+    {address: SOME_ADDRESS, network: 'Testnet'},
+    {pk1: 'aa'.repeat(32), pk2: 'bb'.repeat(32), pk3: 'cc'.repeat(32), tx_hash: SOME_TX_HASH},
+  ]
+
+  it('requests the selected page and reports an empty result', async () => {
+    gkNode.keys = []
+    const {code, out} = await runGetKeysOffline(['-a', SOME_ADDRESS, '-i', '5', '-p', '2', '-t'])
+    assert.strictEqual(code, 0, out)
+    assert.deepStrictEqual(gkCalls[0].request, {
+      address: gkBytes(SOME_ADDRESS.slice(1)),
+      item_per_page: 5,
+      page_number: 2,
+    })
+    assert.ok(out.includes(`No keys found for address: ${SOME_ADDRESS} on Testnet`), out)
+  })
+
+  it('lists the public keys in the order returned by the node', async () => {
+    const secondHash = '12'.repeat(32)
+    gkNode.keys = [entry, {...entry, pk1: Buffer.alloc(32, 0xdd), tx_hash: gkBytes(secondHash)}]
+    const {code, out} = await runGetKeysOffline(['-a', SOME_ADDRESS, '-m'])
+    assert.strictEqual(code, 0, out)
+    assert.ok(out.includes('Total Keys Found: 2'), out)
+    const [, first, second] = out.split(/key #\d+:/)
+    assert.ok(first.includes('aa'.repeat(32)), out)
+    assert.ok(second.includes('dd'.repeat(32)), out)
+    assert.ok(second.includes('bb'.repeat(32)), out)
+    assert.ok(second.includes('cc'.repeat(32)), out)
+    assert.ok(first.includes(`tx_hash:  ${SOME_TX_HASH}`), first)
+    assert.ok(second.includes(`tx_hash:  ${secondHash}`), second)
+  })
+
+  it('prints only JSON on stdout for an address lookup with -j', async () => {
+    gkNode.keys = [entry]
+    const {code, stdout, out} = await runGetKeysOffline(['-a', SOME_ADDRESS, '-t', '-j'])
+    assert.strictEqual(code, 0, out)
+    assert.deepStrictEqual(JSON.parse(stdout), expected)
+  })
+
+  it('returns just the JSON metadata when the address has no keys', async () => {
+    gkNode.keys = []
+    const {code, stdout, out} = await runGetKeysOffline(['-a', SOME_ADDRESS, '-t', '-j'])
+    assert.strictEqual(code, 0, out)
+    assert.deepStrictEqual(JSON.parse(stdout), [expected[0]])
+  })
+
+  it('prints only JSON on stdout for a transaction lookup with -j', async () => {
+    const {code, stdout, out} = await runGetKeysOffline(['-T', SOME_TX_HASH, '-t', '-j'])
+    assert.strictEqual(code, 0, out)
+    assert.deepStrictEqual(JSON.parse(stdout), expected)
+  })
+
+  it('writes address metadata and hex-encoded keys to the requested file', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'get-keys-'))
+    const file = path.join(dir, 'keys.json')
+    try {
+      gkNode.keys = [entry]
+      const {code, out} = await runGetKeysOffline(['-a', SOME_ADDRESS, '-t', '-f', file])
+      assert.strictEqual(code, 0, out)
+      assert.deepStrictEqual(openFile(file), expected)
+
+      fs.unlinkSync(file)
+      const json = await runGetKeysOffline(['-a', SOME_ADDRESS, '-t', '-j', '-f', file])
+      assert.strictEqual(json.code, 0, json.out)
+      assert.strictEqual(json.stdout, '')
+      assert.deepStrictEqual(openFile(file), expected)
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true})
+    }
+  })
+
   it('asks the node for the transaction hash it was given, as bytes', async () => {
     const {code, out} = await runGetKeysOffline(['-T', SOME_TX_HASH, '-g', DEAD_NODE])
     assert.strictEqual(code, 0, out)
@@ -676,12 +757,13 @@ describe('get-keys: reading a node reply', () => {
     assert.strictEqual(lookup.request.query.toString('hex'), SOME_TX_HASH)
   })
 
-  it('reports the three lattice public keys it found', async () => {
-    const {code, out} = await runGetKeysOffline(['-T', SOME_TX_HASH, '-g', DEAD_NODE])
+  it('reports the public keys and transaction hash on stdout', async () => {
+    const {code, stdout, out} = await runGetKeysOffline(['-T', SOME_TX_HASH, '-g', DEAD_NODE])
     assert.strictEqual(code, 0, out)
     assert.ok(out.includes('aa'.repeat(32)), out)
     assert.ok(out.includes('bb'.repeat(32)), out)
     assert.ok(out.includes('cc'.repeat(32)), out)
+    assert.ok(stdout.replace(GK_ANSI, '').includes(`tx_hash:  ${SOME_TX_HASH}`), stdout)
   })
 
   it('exits non-zero when the node has no such transaction', async () => {

@@ -12,6 +12,7 @@ QRL CLI functions
 
 <!-- toc -->
 * [Usage](#usage)
+* [Development](#development)
 * [Commands](#commands)
 <!-- tocstop -->
 # Usage
@@ -28,6 +29,22 @@ USAGE
 ...
 ```
 <!-- usagestop -->
+# Development
+
+Use the Node.js version in `.nvmrc` and run the same checks as CI from the repository root.
+
+```sh
+npm ci
+npm run lint
+QRL_TEST_OFFLINE=true npm test
+```
+
+Offline mode runs local and mocked tests. Mocha reports tests that need live QRL nodes as pending.
+The test harness blocks public hostnames in CLI subprocesses to prevent accidental network requests.
+
+Running `npm test` without `QRL_TEST_OFFLINE=true` also runs integration tests that query
+mainnet and testnet and can broadcast transactions to testnet using generated test wallets.
+
 # Commands
 <!-- commands -->
 * [`qrl-cli balance [ADDRESS]`](#qrl-cli-balance-address)
@@ -262,7 +279,9 @@ DESCRIPTION
   For general address lookup, use page number and items returned number to limit your search. 
   qrl-cli get-keys -i 1 -p 1 -a {ADDRESS} - will print the first key if found at that address. 
 
-  Found public lattice keys can be written to a json file with the (-f) flag, default will print lattice keys to stdout
+  Use -j to print a JSON array. The first item contains the address and network, followed by one item per key.
+  If no keys are found, the array contains only the address and network.
+  Use -f to save the keys to a JSON file. With -j and -f together, JSON goes only to the file.
 ```
 
 _See code: [src/commands/get-keys.js](https://github.com/theqrl/qrl-cli/blob/v1.11.4/src/commands/get-keys.js)_
