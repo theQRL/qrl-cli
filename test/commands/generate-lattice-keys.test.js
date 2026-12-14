@@ -7,9 +7,12 @@ const assert = require('assert')
 const {spawn} = require('child_process')
 const fs = require('fs');
 const path = require('path')
+const os = require('os')
 
 const setup = require('../test_setup')
 const aes = require('../../src/utils/aes')
+
+const describeOnline = process.env.QRL_TEST_OFFLINE === 'true' ? describe.skip : describe
 
 const openFile = (path) => {
   const contents = fs.readFileSync(path)
@@ -470,7 +473,7 @@ describe('generate-lattice-keys #13 - print keys to file encrypted', () => {
 })
 
 // broadcast keys to testnet network and save crystals file
-describe('generate-lattice-keys #14', () => {
+describeOnline('generate-lattice-keys #14', () => {
   let exitCode
   before(done => {
     const args = [
@@ -493,7 +496,7 @@ describe('generate-lattice-keys #14', () => {
 })
 
 // broadcast keys to testnet network and save crystals file encrypted
-describe('generate-lattice-keys #15', () => {
+describeOnline('generate-lattice-keys #15', () => {
   let exitCode
   before(done => {
     const args = [
@@ -518,7 +521,7 @@ describe('generate-lattice-keys #15', () => {
 })
 
 // broadcast keys without saving to file
-describe('generate-lattice-keys #16', () => {
+describeOnline('generate-lattice-keys #16', () => {
   let exitCode
   before(done => {
     const args = [
@@ -541,7 +544,7 @@ describe('generate-lattice-keys #16', () => {
 
 
 // broadcast keys without saving to file in json
-describe('generate-lattice-keys #17', () => {
+describeOnline('generate-lattice-keys #17', () => {
   let exitCode
   before(done => {
     const args = [
@@ -564,7 +567,7 @@ describe('generate-lattice-keys #17', () => {
 })
 
 // broadcast encrypted keys without saving to file in json
-describe('generate-lattice-keys #18', () => {
+describeOnline('generate-lattice-keys #18', () => {
   let exitCode
   before(done => {
     const args = [
@@ -589,7 +592,7 @@ describe('generate-lattice-keys #18', () => {
 })
 
 // broadcast keys to testnet network and save crystals file
-describe('generate-lattice-keys #19', () => {
+describeOnline('generate-lattice-keys #19', () => {
   let exitCode
   before(done => {
     const args = [
@@ -613,7 +616,7 @@ describe('generate-lattice-keys #19', () => {
 
 
 // broadcast keys to testnet network and save crystals file
-describe('generate-lattice-keys #20', () => {
+describeOnline('generate-lattice-keys #20', () => {
 
   let exitCode
   before(done => {
@@ -1098,6 +1101,44 @@ describe('generate-lattice-keys: broadcasting to a node', () => {
     const hash = latticeTransactionHash(push.request.transaction_signed).toString('hex')
     assert.ok(out.includes(`transaction ID: ${hash}`), out)
     assert.ok(out.includes(`https://testnet-explorer.theqrl.org/tx/${hash}`), out)
+  })
+
+  it('includes the submitted hash and public keys in the JSON result', async function jsonResult() {
+    this.timeout(180000)
+    const {code, out} = await runLatticeInProcess(latticeArgs(['-j']))
+    assert.strictEqual(code, 0, out)
+    const result = JSON.parse(out.split('\n').find(line => line.startsWith('{')))
+    const signed = glkCalls.find(c => c.name === 'PushTransaction').request.transaction_signed
+    assert.strictEqual(result.encrypted, false)
+    assert.strictEqual(result.network, 'Testnet')
+    assert.strictEqual(result.tx_hash, latticeTransactionHash(signed).toString('hex'))
+    assert.strictEqual(result.kyberPK, signed.latticePK.pk1.toString('hex'))
+    assert.strictEqual(result.dilithiumPK, signed.latticePK.pk2.toString('hex'))
+    assert.strictEqual(result.ecdsaPK, signed.latticePK.pk3.toString('hex'))
+  })
+
+  it('encrypts the saved key material and transaction details after submission', async function encryptedFile() {
+    this.timeout(180000)
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-'))
+    const file = path.join(dir, 'keys.json')
+    const password = 'offline-test'
+    try {
+      const {code, out} = await runLatticeInProcess(latticeArgs(['-c', file, '-e', password]))
+      assert.strictEqual(code, 0, out)
+      const [result] = openFile(file)
+      const signed = glkCalls.find(c => c.name === 'PushTransaction').request.transaction_signed
+      assert.strictEqual(result.encrypted, true)
+      assert.strictEqual(aes.decrypt(password, result.network), 'Testnet')
+      assert.strictEqual(aes.decrypt(password, result.tx_hash), latticeTransactionHash(signed).toString('hex'))
+      const keys = ['kyber', 'dilithium', 'ecdsa']
+      keys.forEach((key, index) => {
+        const publicKey = signed.latticePK[`pk${index + 1}`].toString('hex')
+        assert.strictEqual(aes.decrypt(password, result[`${key}PK`]), publicKey)
+        assert.match(aes.decrypt(password, result[`${key}SK`]), /^[0-9a-f]+$/)
+      })
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true})
+    }
   })
 
   it('links to the mainnet explorer when broadcasting to mainnet', async function mainnet() {

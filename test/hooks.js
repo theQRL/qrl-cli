@@ -10,6 +10,12 @@ const fs = require('fs')
 const {spawn} = require('child_process')
 const testSetup = require('./test_setup')
 
+// Keep CLI subprocesses off public nodes even if an offline case passes -t or -m.
+if (process.env.QRL_TEST_OFFLINE === 'true') {
+  const preload = require.resolve('./helpers/offline-dns')
+  process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, '--require', JSON.stringify(preload)].filter(Boolean).join(' ')
+}
+
 const processFlags = {
   detached: true,
   stdio: ['ignore', 'inherit', 'inherit'],

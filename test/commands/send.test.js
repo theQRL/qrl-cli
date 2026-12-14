@@ -609,7 +609,7 @@ describe('send #2u', () => {
   })
 })
 
-// save to file with bad location - can not write to root
+// A regular file cannot be a parent directory, even when running as root.
 describe('send #2v', () => {
   let exitCode
   before(done => {
@@ -619,7 +619,7 @@ describe('send #2v', () => {
       '-r', 'Q000200ecffb27f3d7b11ccd048eb559277d64bb52bfda998341e66a9f11b2d07f6b2ee4f62c408',
       '-h', 'aback filled atop regal town opaque gloss send cheek ten fisher cow once home remain module aye salt chord before bunch stiff heel won attend reduce heroic oak shrug midday king fit islam appear',
       '-i', '10',
-      '-T', '/root/send_tx.json',
+      '-T', path.join(__filename, 'send_tx.json'),
       '-t',
       '-s',
     ]

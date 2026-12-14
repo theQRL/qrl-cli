@@ -6,6 +6,8 @@ const os = require('os')
 const path = require('path')
 const testSetup = require('../test_setup')
 
+const describeOnline = process.env.QRL_TEST_OFFLINE === 'true' ? describe.skip : describe
+
 const processFlags = {
   detached: true,
   stdio: ['ignore', 'inherit', 'inherit'],
@@ -326,7 +328,7 @@ describe('send-message #12', () => {
 })
 
 // successful message send wallet file
-describe('send-message #13', () => {
+describeOnline('send-message #13', () => {
   let exitCode
   before(done => {
     const args = [
@@ -348,7 +350,7 @@ describe('send-message #13', () => {
 })
 
 // successful mesage send encrypted wallet file
-describe('send-message #14', () => {
+describeOnline('send-message #14', () => {
   let exitCode
   before(done => {
     const args = [
@@ -371,7 +373,7 @@ describe('send-message #14', () => {
 })
 
 // successful message send hex seed
-describe('send-message #15', () => {
+describeOnline('send-message #15', () => {
   let exitCode
   before(done => {
     const args = [

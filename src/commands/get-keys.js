@@ -69,7 +69,9 @@ class keySearch extends Command {
       network = 'Mainnet'
     }
 
-    this.log(`Fetching Lattice keys on ${white().bgBlue(network)}`)
+    if (!flags.json) {
+      this.log(`Fetching Lattice keys on ${white().bgBlue(network)}`)
+    }
     const spinner = ora({ text: 'Fetching Ephemeral keys...\n', }).start()
     const Qrlnetwork = await new Qrlnode(grpcEndpoint)
     try {
@@ -146,7 +148,7 @@ class keySearch extends Command {
         page_number: pageNumber,
       }
       const response = await Qrlnetwork.api('GetLatticePKsByAddress', getTransactionsByAddressReq)
-      if (response.lattice_pks_detail.length === 0) {
+      if (!flags.json && response.lattice_pks_detail.length === 0) {
         spinner.succeed(`No keys found for address: ${address} on ${network}`)
         this.exit(0)
       }
@@ -169,26 +171,26 @@ class keySearch extends Command {
       }
       spinner.succeed(`Total Keys Found: ${JSON.stringify(response.lattice_pks_detail.length)}`)
     }
-    // output keys to file if flag passed
     if (flags.pub_key_file) {
-      const PubLatticeKeysJson = [JSON.stringify(latticeKeys)].join('')
-      fs.writeFileSync(flags.pub_key_file, PubLatticeKeysJson)
+      fs.writeFileSync(flags.pub_key_file, JSON.stringify(latticeKeys))
       spinner.succeed(`Ephemeral public keys written to ${flags.pub_key_file}`)
     }
-    if (flags.json && !flags.pub_key_file) {
-      // console.log(JSON.stringify(latticeKeys))
+    if (flags.json) {
+      if (!flags.pub_key_file) {
+        this.log(JSON.stringify(latticeKeys))
+      }
+      return
     }
-    else if (!flags.txhash) {
+    if (!flags.txhash) {
       this.log(` ${black().bgWhite('address:')}  ${address}`)
       this.log(` ${black().bgWhite('network:')}  ${network}`)
-      // console.log(latticeKeys)
       for (let i = 0; i < latticeKeys.length; i++) {
         if (i > 0) {
           this.log(` ${black().bgWhite('key #' + i + ':')} `) // eslint-disable-line
           this.log(` ${black().bgWhite('pk1:')}  ${latticeKeys[i].pk1}`)
           this.log(` ${black().bgWhite('pk2:')}  ${latticeKeys[i].pk2}`)
           this.log(` ${black().bgWhite('pk3:')}  ${latticeKeys[i].pk3}`)
-          this.log(` ${black().bgWhite('tx_hash:')}  ${latticeKeys[i].txHash}`)
+          this.log(` ${black().bgWhite('tx_hash:')}  ${latticeKeys[i].tx_hash}`)
         }
       }
     }
@@ -198,7 +200,7 @@ class keySearch extends Command {
       this.log(` ${black().bgWhite('pk1:')}  ${latticeKeys[1].pk1}`)
       this.log(` ${black().bgWhite('pk2:')}  ${latticeKeys[1].pk2}`)
       this.log(` ${black().bgWhite('pk3:')}  ${latticeKeys[1].pk3}`)
-      this.log(` ${black().bgWhite('tx_hash:')}  ${latticeKeys[1].txHash}`)
+      this.log(` ${black().bgWhite('tx_hash:')}  ${latticeKeys[1].tx_hash}`)
     }
   }
 }
@@ -210,7 +212,9 @@ Command requires that either a transaction hash or QRL address to lookup is give
 For general address lookup, use page number and items returned number to limit your search. 
 qrl-cli get-keys -i 1 -p 1 -a {ADDRESS} - will print the first key if found at that address. 
 
-Found public lattice keys can be written to a json file with the (-f) flag, default will print lattice keys to stdout
+Use -j to print a JSON array. The first item contains the address and network, followed by one item per key.
+If no keys are found, the array contains only the address and network.
+Use -f to save the keys to a JSON file. With -j and -f together, JSON goes only to the file.
 `
 keySearch.flags = {
 
